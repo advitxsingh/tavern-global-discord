@@ -1,0 +1,22 @@
+{
+  "name": "tavern-global-discord",
+  "version": "1.0.0",
+  "description": "Auto-react to messages in a specific Discord channel",
+  "main": "cli.js",
+  "bin": {
+    "dc-react": "./cli.js"
+  },
+  "files": [
+    "cli.js"
+  ],
+  "scripts": {
+    "start": "node cli.js"
+  },
+  "dependencies": {
+    "discord.js-selfbot-v13": "^3.7.0"
+  },
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "license": "ISC"
+}
