@@ -33,7 +33,27 @@ class MainActivity : AppCompatActivity() {
         statusBadge = findViewById(R.id.statusBadge)
         errorText = findViewById(R.id.errorText)
         toggleBtn = findViewById(R.id.toggleBtn)
+        val updateBtn = findViewById<Button>(R.id.updateBtn)
         val tokenInput = findViewById<EditText>(R.id.tokenInput)
+
+        Updater.check { info ->
+            if (info != null) {
+                runOnUiThread {
+                    updateBtn.text = "Update to v${info.version}"
+                    updateBtn.visibility = View.VISIBLE
+                    updateBtn.setOnClickListener {
+                        updateBtn.isEnabled = false
+                        updateBtn.text = "Downloading..."
+                        Updater.downloadAndInstall(this, info.apkUrl) { err ->
+                            runOnUiThread {
+                                updateBtn.isEnabled = true
+                                updateBtn.text = err ?: "Update to v${info.version}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
         val channelInput = findViewById<EditText>(R.id.channelInput)
         val userInput = findViewById<EditText>(R.id.userInput)
         val emojiInput = findViewById<EditText>(R.id.emojiInput)

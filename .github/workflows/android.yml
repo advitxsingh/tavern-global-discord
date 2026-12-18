@@ -4,7 +4,11 @@ on:
   push:
     branches: [main]
     paths: ['android/**', '.github/workflows/android.yml']
+    tags: ['v*']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -18,10 +22,39 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - name: Build Debug APK
+
+      - name: Set version
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "name=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Decode keystore
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/release.jks
+
+      - name: Build Signed Release APK
         working-directory: android
-        run: gradle assembleDebug
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/android/release.jks
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: gradle assembleRelease -PversionCode=${{ github.run_number }} -PversionName=${{ steps.ver.outputs.name }}
+
+      - name: Copy APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk DiscordAutomated.apk
+
       - uses: actions/upload-artifact@v4
         with:
-          name: DiscordAutomated-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: DiscordAutomated-apk
+          path: DiscordAutomated.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.name }}
+          name: Discord Automated v${{ steps.ver.outputs.name }}
+          files: DiscordAutomated.apk
